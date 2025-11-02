@@ -1,0 +1,227 @@
+<div class="container">
+  <div class="header-section">
+    <h1>{{ title }}</h1>
+    <div class="header-buttons">
+      <!-- Temperature Unit Toggle -->
+      <button class="unit-toggle-btn" (click)="toggleTemperatureUnit()" [title]="temperatureUnit === 'C' ? 'Switch to Fahrenheit' : 'Switch to Celsius'">
+        <span class="unit-text">{{ temperatureUnit === 'C' ? '°C' : '°F' }}</span>
+        <span class="toggle-arrow">⇄</span>
+      </button>
+      <!-- Refresh Button -->
+      <button class="refresh-btn" (click)="refreshWeather()" title="Refresh weather data">
+        <span class="refresh-icon">↻</span>
+        Refresh
+      </button>
+    </div>
+  </div>
+  
+  <!-- Search Bar and Filters -->
+  <div class="search-container">
+    <input 
+      type="text" 
+      class="search-input" 
+      placeholder="Search by city name..." 
+      [(ngModel)]="searchTerm"
+    />
+    <button 
+      class="filter-btn" 
+      (click)="toggleFavoritesFilter()"
+      [class.active]="showFavoritesOnly"
+      [title]="showFavoritesOnly ? 'Show all cities' : 'Show favorites only'"
+    >
+      <span class="filter-icon">⭐</span>
+      {{ showFavoritesOnly ? 'All Cities' : 'Favorites Only' }}
+    </button>
+  </div>
+  
+  <div class="weather-container">
+    <!-- Novi Sad Weather Card -->
+    <div class="city-weather-section" *ngIf="shouldShowCity(noviSad.city)">
+      <div class="weather-card">
+        <div class="city-header">
+          <h2>{{ noviSad.city }}</h2>
+          <button class="favorite-btn" (click)="toggleFavorite(noviSad.city)" [title]="isFavorite(noviSad.city) ? 'Remove from favorites' : 'Add to favorites'">
+            <span class="heart-icon" [class.favorited]="isFavorite(noviSad.city)">
+              {{ isFavorite(noviSad.city) ? '❤️' : '🤍' }}
+            </span>
+          </button>
+        </div>
+        <div *ngIf="noviSad.isLoading" class="loading">Loading weather...</div>
+        <div *ngIf="!noviSad.isLoading" class="weather-content">
+          <div class="temperature">{{ getTemperature(noviSad.temperature) }}</div>
+          <div class="description">{{ noviSad.description }}</div>
+        </div>
+      </div>
+      
+      <!-- 10-Day Forecast for Novi Sad -->
+      <div *ngIf="!noviSad.isLoading && noviSad.forecast.length > 0" class="forecast-section">
+        <h3 class="forecast-title">10-Day Forecast</h3>
+        <div class="forecast-list">
+          <div class="forecast-item" *ngFor="let day of noviSad.forecast">
+            <div class="forecast-date">{{ day.dateFormatted }}</div>
+            <div class="forecast-temps">
+              <span class="max-temp">{{ getTemperatureValue(day.maxTemp) }}°{{ temperatureUnit }}</span>
+              <span class="min-temp">{{ getTemperatureValue(day.minTemp) }}°{{ temperatureUnit }}</span>
+            </div>
+            <div class="forecast-desc">{{ day.description }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Notes Section for Novi Sad -->
+      <div class="notes-section">
+        <div *ngIf="!isEditingNote(noviSad.city)" class="notes-display">
+          <div *ngIf="hasNote(noviSad.city)" class="note-content">
+            <div class="note-label">📝 My Note:</div>
+            <div class="note-text">{{ getNote(noviSad.city) }}</div>
+            <div class="note-actions">
+              <button class="note-btn edit-btn" (click)="toggleEditNote(noviSad.city)">Edit</button>
+              <button class="note-btn delete-btn" (click)="deleteNote(noviSad.city)">Delete</button>
+            </div>
+          </div>
+          <button *ngIf="!hasNote(noviSad.city)" class="add-note-btn" (click)="toggleEditNote(noviSad.city)">
+            + Add Note
+          </button>
+        </div>
+        <div *ngIf="isEditingNote(noviSad.city)" class="notes-edit">
+          <textarea 
+            class="note-input" 
+            placeholder="Add your personal note for this city (e.g., 'Don't forget umbrella!' or 'Best time to visit: Spring')"
+            [(ngModel)]="cityNotes[noviSad.city]"
+            rows="3"
+          ></textarea>
+          <div class="note-actions">
+            <button class="note-btn save-btn" (click)="saveNote(noviSad.city, getNote(noviSad.city))">Save</button>
+            <button class="note-btn cancel-btn" (click)="toggleEditNote(noviSad.city)">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Belgrade Weather Card -->
+    <div class="city-weather-section" *ngIf="shouldShowCity(belgrade.city)">
+      <div class="weather-card">
+        <div class="city-header">
+          <h2>{{ belgrade.city }}</h2>
+          <button class="favorite-btn" (click)="toggleFavorite(belgrade.city)" [title]="isFavorite(belgrade.city) ? 'Remove from favorites' : 'Add to favorites'">
+            <span class="heart-icon" [class.favorited]="isFavorite(belgrade.city)">
+              {{ isFavorite(belgrade.city) ? '❤️' : '🤍' }}
+            </span>
+          </button>
+        </div>
+        <div *ngIf="belgrade.isLoading" class="loading">Loading weather...</div>
+        <div *ngIf="!belgrade.isLoading" class="weather-content">
+          <div class="temperature">{{ getTemperature(belgrade.temperature) }}</div>
+          <div class="description">{{ belgrade.description }}</div>
+        </div>
+      </div>
+      
+      <!-- 10-Day Forecast for Belgrade -->
+      <div *ngIf="!belgrade.isLoading && belgrade.forecast.length > 0" class="forecast-section">
+        <h3 class="forecast-title">10-Day Forecast</h3>
+        <div class="forecast-list">
+          <div class="forecast-item" *ngFor="let day of belgrade.forecast">
+            <div class="forecast-date">{{ day.dateFormatted }}</div>
+            <div class="forecast-temps">
+              <span class="max-temp">{{ getTemperatureValue(day.maxTemp) }}°{{ temperatureUnit }}</span>
+              <span class="min-temp">{{ getTemperatureValue(day.minTemp) }}°{{ temperatureUnit }}</span>
+            </div>
+            <div class="forecast-desc">{{ day.description }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Notes Section for Belgrade -->
+      <div class="notes-section">
+        <div *ngIf="!isEditingNote(belgrade.city)" class="notes-display">
+          <div *ngIf="hasNote(belgrade.city)" class="note-content">
+            <div class="note-label">📝 My Note:</div>
+            <div class="note-text">{{ getNote(belgrade.city) }}</div>
+            <div class="note-actions">
+              <button class="note-btn edit-btn" (click)="toggleEditNote(belgrade.city)">Edit</button>
+              <button class="note-btn delete-btn" (click)="deleteNote(belgrade.city)">Delete</button>
+            </div>
+          </div>
+          <button *ngIf="!hasNote(belgrade.city)" class="add-note-btn" (click)="toggleEditNote(belgrade.city)">
+            + Add Note
+          </button>
+        </div>
+        <div *ngIf="isEditingNote(belgrade.city)" class="notes-edit">
+          <textarea 
+            class="note-input" 
+            placeholder="Add your personal note for this city (e.g., 'Don't forget umbrella!' or 'Best time to visit: Spring')"
+            [(ngModel)]="cityNotes[belgrade.city]"
+            rows="3"
+          ></textarea>
+          <div class="note-actions">
+            <button class="note-btn save-btn" (click)="saveNote(belgrade.city, getNote(belgrade.city))">Save</button>
+            <button class="note-btn cancel-btn" (click)="toggleEditNote(belgrade.city)">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Nis Weather Card -->
+    <div class="city-weather-section" *ngIf="shouldShowCity(nis.city)">
+      <div class="weather-card">
+        <div class="city-header">
+          <h2>{{ nis.city }}</h2>
+          <button class="favorite-btn" (click)="toggleFavorite(nis.city)" [title]="isFavorite(nis.city) ? 'Remove from favorites' : 'Add to favorites'">
+            <span class="heart-icon" [class.favorited]="isFavorite(nis.city)">
+              {{ isFavorite(nis.city) ? '❤️' : '🤍' }}
+            </span>
+          </button>
+        </div>
+        <div *ngIf="nis.isLoading" class="loading">Loading weather...</div>
+        <div *ngIf="!nis.isLoading" class="weather-content">
+          <div class="temperature">{{ getTemperature(nis.temperature) }}</div>
+          <div class="description">{{ nis.description }}</div>
+        </div>
+      </div>
+      
+      <!-- 10-Day Forecast for Nis -->
+      <div *ngIf="!nis.isLoading && nis.forecast.length > 0" class="forecast-section">
+        <h3 class="forecast-title">10-Day Forecast</h3>
+        <div class="forecast-list">
+          <div class="forecast-item" *ngFor="let day of nis.forecast">
+            <div class="forecast-date">{{ day.dateFormatted }}</div>
+            <div class="forecast-temps">
+              <span class="max-temp">{{ getTemperatureValue(day.maxTemp) }}°{{ temperatureUnit }}</span>
+              <span class="min-temp">{{ getTemperatureValue(day.minTemp) }}°{{ temperatureUnit }}</span>
+            </div>
+            <div class="forecast-desc">{{ day.description }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Notes Section for Nis -->
+      <div class="notes-section">
+        <div *ngIf="!isEditingNote(nis.city)" class="notes-display">
+          <div *ngIf="hasNote(nis.city)" class="note-content">
+            <div class="note-label">📝 My Note:</div>
+            <div class="note-text">{{ getNote(nis.city) }}</div>
+            <div class="note-actions">
+              <button class="note-btn edit-btn" (click)="toggleEditNote(nis.city)">Edit</button>
+              <button class="note-btn delete-btn" (click)="deleteNote(nis.city)">Delete</button>
+            </div>
+          </div>
+          <button *ngIf="!hasNote(nis.city)" class="add-note-btn" (click)="toggleEditNote(nis.city)">
+            + Add Note
+          </button>
+        </div>
+        <div *ngIf="isEditingNote(nis.city)" class="notes-edit">
+          <textarea 
+            class="note-input" 
+            placeholder="Add your personal note for this city (e.g., 'Don't forget umbrella!' or 'Best time to visit: Spring')"
+            [(ngModel)]="cityNotes[nis.city]"
+            rows="3"
+          ></textarea>
+          <div class="note-actions">
+            <button class="note-btn save-btn" (click)="saveNote(nis.city, getNote(nis.city))">Save</button>
+            <button class="note-btn cancel-btn" (click)="toggleEditNote(nis.city)">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
